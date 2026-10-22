@@ -45,6 +45,8 @@ flowchart LR
     end
 ```
 
+Eine ausführliche Beschreibung jedes Blocks steht in [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
+
 ## Projektstruktur
 
 | Pfad | Zweck |
@@ -101,7 +103,7 @@ Toleranzen: `rtol=1e-6`, `atol=1e-9` (in `tests_fmu/test_fmu.py`).
 
 Hinweise:
 
-- PythonFMU packt eine plattformspezifische Bibliothek ein. Lokal unter Windows entsteht eine Windows-FMU, in der CI eine Linux-FMU. Die beiden sind nicht untereinander austauschbar.
+- Die FMU enthält Binaries für `win64` und `linux64` und ist damit auf beiden Plattformen nutzbar. Sie ist aber keine eigenständige Binärdatei: Sie startet den Python-Interpreter des Zielrechners (`needsExecutionTool="true"`). Dort muss also Python installiert sein, und die Version sollte zu der passen, mit der gebaut wurde (3.11).
 - Bei Co-Simulation ist in FMPy das `output_interval` die Kommunikationsschrittweite (`step_size` gilt nur für Model Exchange). Der Test simuliert daher mit `DT` und dünnt die Ausgabe auf das Referenzraster aus.
 
 ## Workflow in GitHub

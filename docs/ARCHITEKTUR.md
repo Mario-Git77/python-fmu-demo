@@ -1,0 +1,147 @@
+# Architektur: Was passiert in jedem Block
+
+Diese Seite beschreibt jeden Block des Architekturdiagramms aus der [README](../README.md) im Detail. Die Nummern entsprechen der Reihenfolge im Diagramm.
+
+```mermaid
+flowchart LR
+    subgraph Lokal
+        A["1 Python-Modell<br/>src/"] --> B["2 pre-commit:<br/>Ruff, Pylint,<br/>pytest, pip-audit"]
+        B --> C["3 git commit / push"]
+    end
+    subgraph GitHub Action
+        C --> D["4 Ruff, Pylint,<br/>pytest, Bandit,<br/>pip-audit"]
+        D --> E["5 build_fmu.py<br/>PythonFMU"]
+        E --> F["6 tests_fmu/<br/>FMPy-Simulation<br/>vs. Referenz"]
+        F -->|Erfolg| G["7 FMU als Artifact"]
+    end
+```
+
+Der Grundgedanke: Die Rechenlogik gibt es **genau einmal** (`src/spring_mass_damper.py`). Sowohl die lokalen Tests als auch die FMU benutzen dieselbe Klasse. Dadurch zeigt ein Unterschied zwischen Python-Referenz und FMU-Ergebnis nur Probleme im Build- und Simulationsweg an, nicht Unterschiede in der Rechnung.
+
+---
+
+## 1 Python-Modell (`src/`)
+
+**Zweck:** Die fachliche Quelle der Wahrheit. Hier wird entwickelt.
+
+**Was passiert:**
+
+- `spring_mass_damper.py` enthält die Klasse `SpringMassDamper` mit den Zuständen Position `x` und Geschwindigkeit `v` sowie den Parametern `m`, `c`, `k`. Die Methode `step(force, dt)` macht einen RK4-Schritt (Runge-Kutta 4. Ordnung). Die Kraft ist während eines Schritts konstant (Zero-Order-Hold). Ungültige Werte (Masse ≤ 0, negative Dämpfung oder Steifigkeit, Schrittweite ≤ 0) lösen einen `ValueError` aus.
+- `scenarios.py` legt fest, **womit** gerechnet wird: Schrittweite `DT = 0.001 s`, Dauer `10 s`, jede 10. Rechnung wird ausgegeben (Ausgabeintervall 0,01 s) sowie die beiden Eingangsverläufe (Sprung auf 1 N bei t = 1 s, Sinus 2 N bei 0,5 Hz). Die Funktion `simulate()` rechnet ein Szenario und liefert Zeilen aus `(t, F, x)`.
+- `spring_mass_damper_fmu.py` ist ein dünner Wrapper für PythonFMU. Er enthält **keine** Rechenlogik. Er deklariert die FMU-Variablen und ruft in `do_step` das Modell auf.
+
+**Eingang:** Parameter und Kraft `F`. **Ausgang:** Position `x`, Geschwindigkeit `v`.
+
+**Wichtig:** Weil Tests und FMU dieselben Szenarien aus `scenarios.py` benutzen, ändert eine Anpassung dort beide Ebenen gleichzeitig. Die Referenzdatei muss danach neu erzeugt werden.
+
+---
+
+## 2 Lokale Prüfung vor dem Commit (pre-commit)
+
+**Zweck:** Schnelles Feedback, bevor schlechter Code überhaupt ins Repository kommt.
+
+**Was passiert:** Beim `git commit` startet das Framework `pre-commit` (Konfiguration: `.pre-commit-config.yaml`) vier Hooks nacheinander:
+
+| Hook | Prüft | Läuft wann |
+|---|---|---|
+| Ruff | Stil, Importreihenfolge, typische Fehler in allen Python-Dateien | bei geänderten `.py`-Dateien |
+| Pylint | tiefere Code-Analyse für `src/` und `build_fmu.py` | bei geänderten Dateien dort |
+| pytest | alle Tests in `tests/` | immer |
+| pip-audit | bekannte Sicherheitslücken in den Abhängigkeiten | nur wenn `requirements.txt` geändert wurde |
+
+Schlägt ein Hook fehl, wird der Commit abgebrochen.
+
+**Die Tests in `tests/`:**
+
+- `test_model.py`: Ruhezustand bei Nullanregung, statische Auslenkung `F/k`, Vergleich mit der analytischen Lösung des schwach gedämpften Falls, Energieerhaltung ohne Dämpfung, Ablehnung ungültiger Parameter, Determinismus der Szenarien.
+- `test_reference.py`: prüft, dass die committete Referenzdatei noch zum aktuellen Modell passt (mit enger Toleranz, siehe unten).
+
+**Die Referenz:** `tests/reference_output.csv` wird nicht von den Tests geschrieben, sondern vom Skript `tests/generate_reference.py`. Nach einer gewollten Modelländerung führen Sie das aus und committen die neue Datei. So kann ein Test seine eigenen Soll-Werte nicht stillschweigend überschreiben.
+
+**Einrichten:** Der Hook ist nicht automatisch aktiv. Einmal pro Klon `pre-commit install`. Die Hooks nutzen die Tools aus der aktiven Umgebung, das `.venv` muss also aktiviert sein.
+
+**Nicht lokal:** Bandit und die FMU-Validierung laufen nur in der CI.
+
+---
+
+## 3 Commit und Push
+
+**Zweck:** Der Übergang von lokal nach GitHub.
+
+**Was passiert:**
+
+- `git commit` legt eine Version im lokalen Repository an (siehe Block 2 für die vorgeschaltete Prüfung).
+- `git push` überträgt die Commits auf den Branch `main` im GitHub-Repository `Mario-Git77/python-fmu-demo`.
+- Ein Push auf `main` ist der **Trigger** für die GitHub Action. Pushes auf andere Branches lösen sie nicht aus (`on: push: branches: [main]`).
+
+**Nicht im Repo:** `.venv/`, `build/` (also die gebaute FMU), `*.fmu`, Caches. Das regelt `.gitignore`.
+
+---
+
+## 4 Checks in der GitHub Action
+
+**Zweck:** Dieselben Qualitätsprüfungen noch einmal auf einer sauberen Maschine, zuzüglich der langsameren Security-Analyse. Das fängt Fälle ab, in denen jemand den lokalen Hook nicht installiert oder umgangen hat.
+
+**Was passiert:** Die Datei `.github/workflows/build-fmu.yml` definiert einen Job `build-and-test` auf `ubuntu-latest`. Er läuft in dieser Reihenfolge, ein fehlschlagender Schritt bricht alle folgenden ab:
+
+1. **Checkout:** Der Code wird auf die frische Maschine geladen.
+2. **Python 3.11** wird eingerichtet.
+3. **Abhängigkeiten:** `pip install -r requirements.txt` (alle Versionen sind gepinnt).
+4. **Ruff**, danach **Pylint**.
+5. **pytest `tests/`:** dieselben Unit-Tests wie lokal, auf Linux.
+6. **Bandit:** statische Sicherheitsanalyse von `src/` und `build_fmu.py`. Tests und Build-Ordner sind in `pyproject.toml` ausgenommen.
+7. **pip-audit:** Abhängigkeiten gegen bekannte Schwachstellen.
+
+**Hinweis zu Plattformunterschieden:** Der erste CI-Lauf schlug fehl, weil die mathematische Bibliothek von Linux `sin` um ein letztes Bit anders berechnet als Windows. Deshalb vergleichen `test_reference.py` und die FMU-Validierung mit Toleranzen und nicht auf exakte Gleichheit.
+
+---
+
+## 5 FMU bauen (`build_fmu.py`)
+
+**Zweck:** Aus dem Python-Code ein austauschbares FMI-2.0-Modul machen.
+
+**Was passiert:**
+
+- `build_fmu.py` löscht alte FMUs in `build/` und ruft den PythonFMU-Builder mit dem Wrapper `spring_mass_damper_fmu.py` und der Projektdatei `spring_mass_damper.py` auf.
+- Ergebnis ist `build/SpringMassDamperFmu.fmu`. Eine FMU ist im Kern eine ZIP-Datei mit:
+  - `modelDescription.xml`: beschreibt Variablen und Fähigkeiten. Hier `m`, `c`, `k` (Parameter, tunable), `F` (Eingang), `x` und `v` (Ausgänge). Modus Co-Simulation, variable Kommunikationsschrittweite erlaubt, Interpolation der Eingänge nicht (`canInterpolateInputs="false"`).
+  - `binaries/win64` und `binaries/linux64`: der Loader für beide Plattformen.
+  - `resources/`: Ihre beiden Python-Dateien und die PythonFMU-Laufzeit.
+- **Zur Laufzeit** startet die FMU den Python-Interpreter des Zielrechners (`needsExecutionTool="true"`). Dort muss also Python installiert sein.
+
+**Lebenszyklus im Wrapper:** Parameter werden gesetzt, dann `exit_initialization_mode` (erzeugt das Modell mit den gesetzten Parametern), danach wiederholt `do_step(t, dt)`. Jeder Schritt ruft `SpringMassDamper.step(F, dt)` und aktualisiert `x` und `v`.
+
+**Dieselbe Datei lokal und in der CI:** Das Skript hat keine plattformabhängigen Teile.
+
+---
+
+## 6 FMU validieren (`tests_fmu/`)
+
+**Zweck:** Beweisen, dass die gebaute FMU dasselbe berechnet wie der reine Python-Code (Äquivalenztest). Das ist der Kern der Pipeline.
+
+**Was passiert** in `tests_fmu/test_fmu.py`, je Szenario (Sprung, Sinus):
+
+1. Die Eingangskraft wird auf dem Raster von 1 ms als Signal aufgebaut, identisch zum Python-Lauf.
+2. **FMPy** lädt die FMU und simuliert 10 s. Bei Co-Simulation ist in FMPy das `output_interval` die Kommunikationsschrittweite, deshalb wird mit `DT` simuliert und die Ausgabe danach auf jeden 10. Punkt ausgedünnt (`step_size` wirkt nur bei Model Exchange).
+3. Der Vergleich mit `tests/reference_output.csv` prüft Zeitachse (`atol=1e-9`) und Position `x` (`rtol=1e-6`, `atol=1e-9`) mit `numpy.testing.assert_allclose`.
+4. Fehlt die FMU, bricht der Test mit einem Hinweis ab. Weicht ein Wert zu stark ab, ist die Pipeline rot, auch wenn der Build selbst funktioniert hat.
+
+**Getestete Absicherung:** Eine bewusst manipulierte Referenz lässt den Test fehlschlagen (lokal geprüft).
+
+**Grenzen des MVP:**
+
+- Verglichen wird nur der Ausgang `x`. `v` wird bisher nicht geprüft.
+- Es wird nur mit den Standardparametern simuliert. Abweichende Werte von `m`, `c`, `k` sind nicht abgedeckt.
+- Es werden zwei Szenarien geprüft. Das belegt die Machbarkeit, nicht die vollständige Korrektheit.
+
+---
+
+## 7 FMU als Artifact
+
+**Zweck:** Das geprüfte Ergebnis als Download bereitstellen.
+
+**Was passiert:** Der letzte Schritt `actions/upload-artifact@v4` läuft nur bei `if: success()`, also nur wenn **alle** vorherigen Schritte bestanden haben. Er lädt `build/*.fmu` als Artifact `model-fmu` hoch.
+
+**Abholen:** GitHub → Tab *Actions* → den Lauf anklicken → unten bei *Artifacts* `model-fmu`. Man erhält eine ZIP-Datei, in der die `.fmu` liegt. GitHub bewahrt Artifacts standardmäßig 90 Tage auf.
+
+**Hinweis:** Das Artifact ist ein Build-Ergebnis und keine Release-Version. Für versionierte Veröffentlichungen wären GitHub Releases oder ein Paket-Register der nächste Schritt.
