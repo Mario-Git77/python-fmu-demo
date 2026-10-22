@@ -1,0 +1,48 @@
+name: Build and Validate FMU
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Lint (Ruff)
+        run: ruff check .
+
+      - name: Lint (Pylint)
+        run: pylint src build_fmu.py
+
+      - name: Unit tests (Python model)
+        run: pytest tests
+
+      - name: Security scan (Bandit)
+        run: bandit -c pyproject.toml -r src build_fmu.py
+
+      - name: Dependency audit (pip-audit)
+        run: pip-audit -r requirements.txt
+
+      - name: Build FMU from Python model
+        run: python build_fmu.py
+
+      - name: Validate FMU against reference output
+        run: pytest tests_fmu
+
+      - name: Upload FMU artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-fmu
+          path: build/*.fmu

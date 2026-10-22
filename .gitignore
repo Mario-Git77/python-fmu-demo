@@ -1,0 +1,19 @@
+# Virtuelle Environments
+.venv/
+venv/
+env/
+
+# Python-Artefakte
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Tool-Caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Gebaute FMUs und temporaere Ausgaben
+build/
+*.fmu
+tmp_output/

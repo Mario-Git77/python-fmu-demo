@@ -1,0 +1,22 @@
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+extend-exclude = [".venv", "build"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.pylint.main]
+source-roots = ["src"]
+ignore = [".venv", "build"]
+
+[tool.pylint.messages_control]
+disable = ["missing-module-docstring"]
+
+[tool.bandit]
+exclude_dirs = [".venv", "build", "tests", "tests_fmu"]

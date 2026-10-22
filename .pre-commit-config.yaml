@@ -1,0 +1,28 @@
+# Aktivieren: pre-commit install
+# Die Hooks nutzen die Tools aus der aktiven Umgebung (siehe requirements.txt).
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff (lint)
+        entry: ruff check
+        language: system
+        types: [python]
+      - id: pylint
+        name: pylint
+        entry: pylint
+        language: system
+        types: [python]
+        files: ^(src|build_fmu\.py)
+      - id: pytest
+        name: pytest (Unit-Tests)
+        entry: pytest tests -q
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: pip-audit
+        name: pip-audit (Abhaengigkeiten)
+        entry: pip-audit -r requirements.txt
+        language: system
+        pass_filenames: false
+        files: ^requirements\.txt$
