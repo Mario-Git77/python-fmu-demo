@@ -50,5 +50,16 @@ def test_modelica_fmu_matches_python_reference(scenario):
 
     assert len(result["time"]) == len(reference)
     np.testing.assert_allclose(result["time"], reference[:, 0], rtol=0.0, atol=1e-9)
-    np.testing.assert_allclose(result["x"], reference[:, 1], rtol=RTOL, atol=ATOL, err_msg="x")
-    np.testing.assert_allclose(result["v"], reference[:, 2], rtol=RTOL, atol=ATOL, err_msg="v")
+
+    # Beide Ausgaenge auswerten, bevor ein Fehler gemeldet wird, und die Abweichung zeigen.
+    errors = []
+    for name, column in (("x", 1), ("v", 2)):
+        max_diff = float(np.max(np.abs(result[name] - reference[:, column])))
+        print(f"{scenario}: max |{name}_fmu - {name}_ref| = {max_diff:.3e}")
+        try:
+            np.testing.assert_allclose(
+                result[name], reference[:, column], rtol=RTOL, atol=ATOL, err_msg=name
+            )
+        except AssertionError as error:
+            errors.append(str(error))
+    assert not errors, "\n".join(errors)

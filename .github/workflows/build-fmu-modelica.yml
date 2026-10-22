@@ -31,7 +31,7 @@ jobs:
           ls -l build/modelica/*.fmu
 
       - name: Validate FMU against Python reference output
-        run: pytest tests_fmu_modelica
+        run: pytest tests_fmu_modelica -s
 
       - name: Upload FMU artifact
         if: success()
