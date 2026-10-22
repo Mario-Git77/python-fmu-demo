@@ -2,6 +2,33 @@
 
 Minimaler Nachweis, dass sich Python-Code automatisiert in eine FMU (Functional Mock-up Unit, FMI 2.0 Co-Simulation) überführen und auf zwei Ebenen testen lässt. Als Beispiel dient ein Feder-Masse-Dämpfer `m·x'' + c·x' + k·x = F` mit Eingang Kraft `F` und Ausgängen Position `x` und Geschwindigkeit `v`.
 
+## Beispielmodell: Feder-Masse-Dämpfer
+
+Bewegungsgleichung (Position $x$, Geschwindigkeit $v$, Eingangskraft $F$):
+
+$$m\,\ddot{x} + c\,\dot{x} + k\,x = F$$
+
+Als Zustandsgleichung, so wie sie im Code integriert wird (RK4, Schrittweite 1 ms, Kraft pro Schritt konstant):
+
+$$\dot{x} = v \qquad \dot{v} = \frac{F - c\,v - k\,x}{m}$$
+
+| Größe | Bedeutung | Standardwert |
+|---|---|---|
+| $m$ | Masse | 1 kg |
+| $c$ | Dämpfung | 0,4 N·s/m |
+| $k$ | Federsteifigkeit | 4 N/m |
+| $F$ | Eingang (Kraft) | Szenario |
+| $x$, $v$ | Ausgänge (Position, Geschwindigkeit) | Start bei 0 |
+
+Mit diesen Werten ist das System schwach gedämpft: Eigenkreisfrequenz $\omega_0 = \sqrt{k/m} = 2$ rad/s, Dämpfungsgrad $\zeta = c / (2\sqrt{km}) = 0{,}1$. Auf einen Kraftsprung schwingt es deshalb über (ca. 73 %) und pendelt sich langsam auf die statische Auslenkung $x = F/k$ ein.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/behavior_dark.png">
+  <img src="docs/behavior_light.png" alt="Sprung- und Sinusantwort des Feder-Masse-Dämpfers: oben der Eingang F, unten die Position x">
+</picture>
+
+Die Grafik wird aus dem echten Modell erzeugt (`pip install matplotlib`, dann `python docs/plot_behavior.py`) und zeigt exakt die beiden Szenarien, gegen die die FMU validiert wird.
+
 ## Ablauf
 
 ```mermaid
@@ -29,6 +56,7 @@ flowchart LR
 | `tests/generate_reference.py` | Erzeugt `tests/reference_output.csv` (Soll-Werte für die FMU) |
 | `tests_fmu/` | Lädt die gebaute FMU mit FMPy, simuliert und vergleicht mit der Referenz |
 | `build_fmu.py` | Baut die FMU nach `build/` |
+| `docs/plot_behavior.py` | Erzeugt die Verhaltens-Grafik für die README (`docs/behavior_*.png`) |
 | `.github/workflows/build-fmu.yml` | CI-Workflow (Trigger: Push auf `main`) |
 | `.pre-commit-config.yaml` | Lokale Hooks vor jedem Commit |
 | `requirements.txt` | Gepinnte Abhängigkeiten (lokal und CI) |
