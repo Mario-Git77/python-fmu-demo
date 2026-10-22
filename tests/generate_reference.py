@@ -21,10 +21,10 @@ REFERENCE_FILE = Path(__file__).with_name("reference_output.csv")
 def write_reference(path: Path = REFERENCE_FILE) -> None:
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["scenario", "t", "F", "x"])
+        writer.writerow(["scenario", "t", "F", "x", "v"])
         for scenario in SCENARIOS:
-            for t, force, x in simulate(scenario):
-                writer.writerow([scenario, repr(t), repr(force), repr(x)])
+            for t, force, x, v in simulate(scenario):
+                writer.writerow([scenario, repr(t), repr(force), repr(x), repr(v)])
 
 
 if __name__ == "__main__":

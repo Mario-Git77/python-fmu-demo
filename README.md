@@ -27,7 +27,7 @@ Mit diesen Werten ist das System schwach gedämpft: Eigenkreisfrequenz $\omega_0
   <img src="docs/behavior_light.png" alt="Sprung- und Sinusantwort des Feder-Masse-Dämpfers: oben der Eingang F, unten die Position x">
 </picture>
 
-Die Grafik wird aus dem echten Modell erzeugt (`pip install matplotlib`, dann `python docs/plot_behavior.py`) und zeigt exakt die beiden Szenarien, gegen die die FMU validiert wird.
+Die Grafik wird aus dem echten Modell erzeugt (`pip install matplotlib`, dann `python docs/plot_behavior.py`) und zeigt die beiden Szenarien mit den Standardparametern (`step`, `sine`). Die FMU wird zusätzlich mit zwei Parameter-Varianten validiert (`step_stiff`, `sine_overdamped`), und zwar auf Position `x` und Geschwindigkeit `v`.
 
 ## Ablauf
 

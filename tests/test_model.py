@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from scenarios import DT, simulate
+from scenarios import DT, SCENARIOS, simulate
 from spring_mass_damper import SpringMassDamper
 
 
@@ -63,8 +63,15 @@ def test_invalid_step_size_is_rejected(dt):
         SpringMassDamper().step(1.0, dt)
 
 
-@pytest.mark.parametrize("scenario", ["step", "sine"])
+@pytest.mark.parametrize("scenario", list(SCENARIOS))
 def test_scenarios_are_deterministic_and_finite(scenario):
     first = simulate(scenario)
     assert first == simulate(scenario)
-    assert all(math.isfinite(x) for _, _, x in first)
+    assert all(math.isfinite(x) and math.isfinite(v) for _, _, x, v in first)
+
+
+@pytest.mark.parametrize("scenario", ["step_stiff", "sine_overdamped"])
+def test_parameter_variants_differ_from_default(scenario):
+    default = [x for _, _, x, _ in simulate("step" if scenario == "step_stiff" else "sine")]
+    variant = [x for _, _, x, _ in simulate(scenario)]
+    assert variant != default

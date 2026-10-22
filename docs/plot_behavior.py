@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 DOCS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(DOCS_DIR.parent / "src"))
 
-from scenarios import SCENARIOS, simulate  # noqa: E402
+from scenarios import simulate  # noqa: E402
 from spring_mass_damper import SpringMassDamper  # noqa: E402
 
 THEMES = {
@@ -52,7 +52,7 @@ def draw(theme_name: str) -> None:
     )
     fig.patch.set_facecolor(theme["surface"])
 
-    for col, scenario in enumerate(SCENARIOS):
+    for col, scenario in enumerate(TITLES):
         rows = simulate(scenario)
         t = [r[0] for r in rows]
         force = [r[1] for r in rows]

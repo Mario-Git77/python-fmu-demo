@@ -27,7 +27,7 @@ Der Grundgedanke: Die Rechenlogik gibt es **genau einmal** (`src/spring_mass_dam
 **Was passiert:**
 
 - `spring_mass_damper.py` enthält die Klasse `SpringMassDamper` mit den Zuständen Position `x` und Geschwindigkeit `v` sowie den Parametern `m`, `c`, `k`. Die Methode `step(force, dt)` macht einen RK4-Schritt (Runge-Kutta 4. Ordnung). Die Kraft ist während eines Schritts konstant (Zero-Order-Hold). Ungültige Werte (Masse ≤ 0, negative Dämpfung oder Steifigkeit, Schrittweite ≤ 0) lösen einen `ValueError` aus.
-- `scenarios.py` legt fest, **womit** gerechnet wird: Schrittweite `DT = 0.001 s`, Dauer `10 s`, jede 10. Rechnung wird ausgegeben (Ausgabeintervall 0,01 s) sowie die beiden Eingangsverläufe (Sprung auf 1 N bei t = 1 s, Sinus 2 N bei 0,5 Hz). Die Funktion `simulate()` rechnet ein Szenario und liefert Zeilen aus `(t, F, x)`.
+- `scenarios.py` legt fest, **womit** gerechnet wird: Schrittweite `DT = 0.001 s`, Dauer `10 s`, jede 10. Rechnung wird ausgegeben (Ausgabeintervall 0,01 s) sowie vier Szenarien aus Eingangsverlauf und Parametern: `step` (Sprung auf 1 N bei t = 1 s) und `sine` (Sinus 2 N bei 0,5 Hz) mit den Standardparametern (ζ = 0,1), außerdem `step_stiff` (m = 2, c = 1,5, k = 10, ζ ≈ 0,17) und `sine_overdamped` (m = 0,5, c = 5, k = 2, ζ = 2,5, überdämpft). Die Funktion `simulate()` rechnet ein Szenario und liefert Zeilen aus `(t, F, x, v)`.
 - `spring_mass_damper_fmu.py` ist ein dünner Wrapper für PythonFMU. Er enthält **keine** Rechenlogik. Er deklariert die FMU-Variablen und ruft in `do_step` das Modell auf.
 
 **Eingang:** Parameter und Kraft `F`. **Ausgang:** Position `x`, Geschwindigkeit `v`.
@@ -119,20 +119,24 @@ Schlägt ein Hook fehl, wird der Commit abgebrochen.
 
 **Zweck:** Beweisen, dass die gebaute FMU dasselbe berechnet wie der reine Python-Code (Äquivalenztest). Das ist der Kern der Pipeline.
 
-**Was passiert** in `tests_fmu/test_fmu.py`, je Szenario (Sprung, Sinus):
+**Was passiert** in `tests_fmu/test_fmu.py`, je Szenario (vier Stück, siehe Block 1):
 
 1. Die Eingangskraft wird auf dem Raster von 1 ms als Signal aufgebaut, identisch zum Python-Lauf.
-2. **FMPy** lädt die FMU und simuliert 10 s. Bei Co-Simulation ist in FMPy das `output_interval` die Kommunikationsschrittweite, deshalb wird mit `DT` simuliert und die Ausgabe danach auf jeden 10. Punkt ausgedünnt (`step_size` wirkt nur bei Model Exchange).
-3. Der Vergleich mit `tests/reference_output.csv` prüft Zeitachse (`atol=1e-9`) und Position `x` (`rtol=1e-6`, `atol=1e-9`) mit `numpy.testing.assert_allclose`.
-4. Fehlt die FMU, bricht der Test mit einem Hinweis ab. Weicht ein Wert zu stark ab, ist die Pipeline rot, auch wenn der Build selbst funktioniert hat.
+2. Die Parameter `m`, `c`, `k` des Szenarios werden der FMU als Startwerte mitgegeben.
+3. **FMPy** lädt die FMU und simuliert 10 s. Bei Co-Simulation ist in FMPy das `output_interval` die Kommunikationsschrittweite, deshalb wird mit `DT` simuliert und die Ausgabe danach auf jeden 10. Punkt ausgedünnt (`step_size` wirkt nur bei Model Exchange).
+4. Der Vergleich mit `tests/reference_output.csv` prüft die Zeitachse (`atol=1e-9`) sowie Position `x` und Geschwindigkeit `v` (je `rtol=1e-6`, `atol=1e-9`) mit `numpy.testing.assert_allclose`.
+5. Fehlt die FMU, bricht der Test mit einem Hinweis ab. Weicht ein Wert zu stark ab, ist die Pipeline rot, auch wenn der Build selbst funktioniert hat.
 
-**Getestete Absicherung:** Eine bewusst manipulierte Referenz lässt den Test fehlschlagen (lokal geprüft).
+**Getestete Absicherung (lokal geprüft):**
+
+- Eine bewusst manipulierte Referenz für `v` lässt den Test fehlschlagen.
+- Werden die Parameter nicht an die FMU übergeben, scheitern die beiden Parameter-Varianten. Die FMU übernimmt die Parameter also tatsächlich.
 
 **Grenzen des MVP:**
 
-- Verglichen wird nur der Ausgang `x`. `v` wird bisher nicht geprüft.
-- Es wird nur mit den Standardparametern simuliert. Abweichende Werte von `m`, `c`, `k` sind nicht abgedeckt.
-- Es werden zwei Szenarien geprüft. Das belegt die Machbarkeit, nicht die vollständige Korrektheit.
+- Pro Szenario sind die Parameter fest gewählt. Es gibt keine zufälligen oder systematisch variierten Parameter.
+- Es werden vier Szenarien geprüft. Das belegt die Machbarkeit und die Parameterübergabe, nicht die vollständige Korrektheit.
+- Nicht geprüft werden Anfangszustände ungleich 0, Parameteränderungen mitten in der Simulation und andere Schrittweiten.
 
 ---
 

@@ -11,7 +11,13 @@ from fmpy import simulate_fmu
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from scenarios import DT, OUTPUT_STRIDE, SCENARIOS, T_END  # noqa: E402  pylint: disable=wrong-import-position
+from scenarios import (  # noqa: E402  pylint: disable=wrong-import-position
+    DT,
+    OUTPUT_STRIDE,
+    PARAMETERS,
+    SCENARIOS,
+    T_END,
+)
 
 FMU_FILE = ROOT / "build" / "SpringMassDamperFmu.fmu"
 REFERENCE_FILE = ROOT / "tests" / "reference_output.csv"
@@ -21,9 +27,10 @@ ATOL = 1e-9
 
 
 def load_reference(scenario: str) -> np.ndarray:
+    """Liefert die Referenz als Array mit den Spalten t, x, v."""
     with REFERENCE_FILE.open(newline="", encoding="utf-8") as handle:
         rows = [r for r in csv.DictReader(handle) if r["scenario"] == scenario]
-    return np.array([(float(r["t"]), float(r["x"])) for r in rows])
+    return np.array([(float(r["t"]), float(r["x"]), float(r["v"])) for r in rows])
 
 
 def input_signal(scenario: str) -> np.ndarray:
@@ -49,13 +56,19 @@ def test_fmu_matches_python_reference(scenario):
         str(FMU_FILE),
         stop_time=T_END,
         output_interval=DT,
+        start_values=PARAMETERS[scenario],
         input=input_signal(scenario),
-        output=["x"],
+        output=["x", "v"],
     )
-    time = result["time"][::OUTPUT_STRIDE]
-    x = result["x"][::OUTPUT_STRIDE]
     reference = load_reference(scenario)
 
-    assert len(x) == len(reference)
-    np.testing.assert_allclose(time, reference[:, 0], rtol=0.0, atol=1e-9)
-    np.testing.assert_allclose(x, reference[:, 1], rtol=RTOL, atol=ATOL)
+    assert len(result["time"][::OUTPUT_STRIDE]) == len(reference)
+    np.testing.assert_allclose(
+        result["time"][::OUTPUT_STRIDE], reference[:, 0], rtol=0.0, atol=1e-9
+    )
+    np.testing.assert_allclose(
+        result["x"][::OUTPUT_STRIDE], reference[:, 1], rtol=RTOL, atol=ATOL, err_msg="x"
+    )
+    np.testing.assert_allclose(
+        result["v"][::OUTPUT_STRIDE], reference[:, 2], rtol=RTOL, atol=ATOL, err_msg="v"
+    )
