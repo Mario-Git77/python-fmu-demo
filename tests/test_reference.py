@@ -1,5 +1,7 @@
 import csv
 
+import pytest
+
 from generate_reference import REFERENCE_FILE
 from scenarios import SCENARIOS, simulate
 
@@ -16,6 +18,8 @@ def test_committed_reference_matches_current_model():
     assert len(rows) == len(expected)
     for row, (name, t, force, x) in zip(rows, expected, strict=True):
         assert row["scenario"] == name
-        assert float(row["t"]) == t
-        assert float(row["F"]) == force
-        assert float(row["x"]) == x
+        # Enge Toleranz statt Gleichheit: libm (sin) unterscheidet sich zwischen Windows
+        # und Linux um wenige ULP.
+        assert float(row["t"]) == pytest.approx(t, rel=1e-12, abs=1e-12)
+        assert float(row["F"]) == pytest.approx(force, rel=1e-12, abs=1e-12)
+        assert float(row["x"]) == pytest.approx(x, rel=1e-9, abs=1e-12)
