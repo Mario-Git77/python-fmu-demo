@@ -1,0 +1,7 @@
+// Baut die Modelica-FMU (FMI 2.0, Model Exchange) mit OpenModelica.
+// Aufruf (Arbeitsverzeichnis = Ausgabeordner, hier /work/build/modelica):
+//   omc /work/modelica/build_fmu.mos
+loadFile("/work/modelica/SpringMassDamper.mo");
+getErrorString();
+buildModelFMU(SpringMassDamper, version = "2.0", fmuType = "me", fileNamePrefix = "SpringMassDamperModelica");
+getErrorString();

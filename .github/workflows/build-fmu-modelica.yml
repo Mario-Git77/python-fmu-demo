@@ -1,0 +1,41 @@
+name: Build and Validate Modelica FMU
+
+on:
+  push:
+    branches: [main]
+
+env:
+  OPENMODELICA_IMAGE: openmodelica/openmodelica:v1.26.9-minimal
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Build FMU from Modelica model (OpenModelica)
+        run: |
+          mkdir -p build/modelica
+          docker run --rm -v "$PWD":/work -w /work/build/modelica "$OPENMODELICA_IMAGE" \
+            omc /work/modelica/build_fmu.mos
+          sudo chown -R "$USER" build
+          ls -l build/modelica/*.fmu
+
+      - name: Validate FMU against Python reference output
+        run: pytest tests_fmu_modelica
+
+      - name: Upload FMU artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-fmu-modelica
+          path: build/modelica/*.fmu

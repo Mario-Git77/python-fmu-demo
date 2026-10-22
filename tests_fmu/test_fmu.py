@@ -1,46 +1,16 @@
 """Validiert die gebaute FMU gegen die Python-Referenzwerte (Aequivalenztest)."""
 
-import csv
-import sys
-from pathlib import Path
-
 import numpy as np
 import pytest
 from fmpy import simulate_fmu
+from fmu_common import ROOT, input_signal, load_reference
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-
-from scenarios import (  # noqa: E402  pylint: disable=wrong-import-position
-    DT,
-    OUTPUT_STRIDE,
-    PARAMETERS,
-    SCENARIOS,
-    T_END,
-)
+from scenarios import DT, OUTPUT_STRIDE, PARAMETERS, SCENARIOS, T_END
 
 FMU_FILE = ROOT / "build" / "SpringMassDamperFmu.fmu"
-REFERENCE_FILE = ROOT / "tests" / "reference_output.csv"
 
 RTOL = 1e-6
 ATOL = 1e-9
-
-
-def load_reference(scenario: str) -> np.ndarray:
-    """Liefert die Referenz als Array mit den Spalten t, x, v."""
-    with REFERENCE_FILE.open(newline="", encoding="utf-8") as handle:
-        rows = [r for r in csv.DictReader(handle) if r["scenario"] == scenario]
-    return np.array([(float(r["t"]), float(r["x"]), float(r["v"])) for r in rows])
-
-
-def input_signal(scenario: str) -> np.ndarray:
-    """Eingangssignal F(t) auf dem Solver-Raster, identisch zum Python-Lauf."""
-    force_at = SCENARIOS[scenario]
-    times = np.arange(round(T_END / DT) + 1) * DT
-    return np.array(
-        [(t, force_at(t)) for t in times],
-        dtype=[("time", np.double), ("F", np.double)],
-    )
 
 
 @pytest.fixture(scope="module", autouse=True)
