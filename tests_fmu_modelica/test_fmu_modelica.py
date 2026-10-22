@@ -22,7 +22,7 @@ from scenarios import DT, OUTPUT_STRIDE, PARAMETERS, SCENARIOS, T_END  # noqa: E
 
 FMU_FILE = ROOT / "build" / "modelica" / "SpringMassDamperModelica.fmu"
 
-SOLVER_RTOL = 1e-10
+SOLVER_RTOL = 1e-12
 RTOL = 1e-5
 ATOL = 1e-7
 
