@@ -133,6 +133,33 @@ pytest tests_fmu_modelica -s
 
 Es gibt (noch) keine Modelica-eigenen Unit-Tests. Die Korrektheit des Modells ergibt sich allein aus dem Vergleich mit der Python-Referenz.
 
+## Web-Demo für Nutzer
+
+`webapp/` enthält eine interaktive Demo-Seite: Beispiele, Regler für `m`, `c`, `k` und die Eingangskraft (Sprung oder Sinus), eine Animation und Diagramme für `x`, `v` und `F`. Sie läuft komplett im Browser, ohne Installation und ohne Internetverbindung.
+
+| Pfad | Zweck |
+|---|---|
+| `webapp/model.js` | Nachbau des Modells in JavaScript: gleiche Gleichung, RK4 mit `dt = 1 ms`, Rechenschritte in derselben Reihenfolge wie in Python |
+| `webapp/model.test.js` | Vergleicht das JS-Modell mit `tests/reference_output.csv`, also derselben Referenz, gegen die die FMU geprüft wird (`rtol=1e-9`). Gemessen: max. `2e-16` |
+| `webapp/index.html` | Oberfläche (zum Entwickeln direkt im Browser öffnen) |
+| `build_webapp.py` | Bettet `model.js` ein und schreibt `build/SpringMassDamper-Demo.html` |
+
+```bash
+node --test webapp/model.test.js
+python build_webapp.py
+```
+
+Die Seite führt nicht die FMU selbst aus (die Python-FMU braucht einen Python-Interpreter). Dass beide dasselbe rechnen, sichert der Vergleich mit der gemeinsamen Referenz bei jedem Build. Wer das Modell ändert, muss `model.js` mit ändern, sonst schlägt der Test fehl.
+
+## Releases
+
+Ein Tag nach dem Muster `v*` (klein geschrieben, z. B. `v1.2`) startet `Release FMU` (`.github/workflows/release-fmu.yml`): Unit-Tests, FMU bauen und validieren, Web-Demo prüfen und bauen. Danach wird ein GitHub-Release mit `SpringMassDamperFmu.fmu` und `SpringMassDamper-Demo.html` angelegt.
+
+```bash
+git tag -a v1.2 -m "Release v1.2"
+git push origin v1.2
+```
+
 ## Workflow in GitHub
 
 Jeder Push auf `main` startet zwei unabhängige Workflows: `Build and Validate FMU` (Python) und `Build and Validate Modelica FMU` (siehe oben, Artifact `model-fmu-modelica`). Im Python-Workflow laufen die Schritte strikt nacheinander, ein Fehlschlag bricht die folgenden ab:
@@ -141,4 +168,5 @@ Jeder Push auf `main` startet zwei unabhängige Workflows: `Build and Validate F
 2. Ruff, Pylint, Unit-Tests, Bandit, pip-audit
 3. FMU bauen (`python build_fmu.py`)
 4. FMU validieren (`pytest tests_fmu`)
-5. Bei Erfolg: FMU als Artifact `model-fmu` hochladen (Tab *Actions* → Run → *Artifacts*)
+5. Web-Demo prüfen und bauen (`node --test webapp/model.test.js`, `python build_webapp.py`)
+6. Bei Erfolg: FMU und Web-Demo als Artifact `model-fmu` hochladen (Tab *Actions* → Run → *Artifacts*)

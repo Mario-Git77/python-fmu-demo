@@ -23,13 +23,13 @@ jobs:
         run: ruff check .
 
       - name: Lint (Pylint)
-        run: pylint src build_fmu.py
+        run: pylint src build_fmu.py build_webapp.py
 
       - name: Unit tests (Python model)
         run: pytest tests
 
       - name: Security scan (Bandit)
-        run: bandit -c pyproject.toml -r src build_fmu.py
+        run: bandit -c pyproject.toml -r src build_fmu.py build_webapp.py
 
       - name: Dependency audit (pip-audit)
         run: pip-audit -r requirements.txt
@@ -40,9 +40,17 @@ jobs:
       - name: Validate FMU against reference output
         run: pytest tests_fmu
 
+      - name: Validate web demo model against reference output
+        run: node --test webapp/model.test.js
+
+      - name: Build web demo (single HTML file)
+        run: python build_webapp.py
+
       - name: Upload FMU artifact
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: model-fmu
-          path: build/*.fmu
+          path: |
+            build/*.fmu
+            build/SpringMassDamper-Demo.html
