@@ -1,0 +1,39 @@
+name: Release FMU
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Unit tests (Python model)
+        run: pytest tests/
+
+      - name: Build FMU from Python model
+        run: python build_fmu.py
+
+      - name: Validate FMU against reference output
+        run: pytest tests_fmu/
+
+      # build_fmu.py schreibt die FMU nach build/ (Dateiname aus dem Modellklassennamen)
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/*.fmu
+          generate_release_notes: true

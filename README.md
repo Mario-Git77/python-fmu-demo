@@ -106,9 +106,36 @@ Hinweise:
 - Die FMU enthält Binaries für `win64` und `linux64` und ist damit auf beiden Plattformen nutzbar. Sie ist aber keine eigenständige Binärdatei: Sie startet den Python-Interpreter des Zielrechners (`needsExecutionTool="true"`). Dort muss also Python installiert sein, und die Version sollte zu der passen, mit der gebaut wurde (3.11).
 - Bei Co-Simulation ist in FMPy das `output_interval` die Kommunikationsschrittweite (`step_size` gilt nur für Model Exchange). Der Test simuliert daher mit `DT` und dünnt die Ausgabe auf das Referenzraster aus.
 
+## Variante: dasselbe Modell in Modelica
+
+Zusätzlich gibt es denselben Feder-Masse-Dämpfer als Modelica-Modell. Die FMU wird mit OpenModelica gebaut und **gegen dieselbe Python-Referenz** validiert (Kreuzvalidierung: zwei unabhängige Implementierungen, ein Ergebnis).
+
+| Pfad | Zweck |
+|---|---|
+| `modelica/SpringMassDamper.mo` | Modelica-Modell, gleiche Gleichung, Parameter und Variablennamen (`m`, `c`, `k`, `F`, `x`, `v`) |
+| `modelica/build_fmu.mos` | OpenModelica-Skript: exportiert FMI 2.0 Model Exchange |
+| `tests_fmu_modelica/` | Validierung: FMPy simuliert die FMU und vergleicht mit `tests/reference_output.csv` |
+| `.github/workflows/build-fmu-modelica.yml` | Eigener Workflow (OpenModelica im Docker-Image `v1.26.9-minimal`) |
+
+Unterschiede zur Python-FMU:
+
+- **Eigenständig:** Die Modelica-FMU ist in C kompiliert und braucht keinen Python-Interpreter. Sie enthält nur das Binary der Plattform, auf der gebaut wurde (hier `linux64`).
+- **Model Exchange:** Die FMU liefert nur die Gleichungen, FMPy integriert mit CVode. Das Eingangssignal wird so aufgebaut, dass die Kraft wie im Python-Modell pro Schritt konstant ist (Sprungstellen als Events).
+- **Toleranzen:** `rtol=1e-5`, `atol=1e-7` statt `1e-6`/`1e-9`, weil zwei verschiedene Integratoren rechnen. Die gemessenen Abweichungen liegen bei maximal ca. `1e-8` (CVode mit `relative_tolerance=1e-12`). Mit einer Solver-Toleranz von `1e-10` lagen sie beim schwach gedämpften Sinus noch bei ca. `1e-6`. Der Test gibt die Abweichung je Szenario aus (`pytest -s`).
+
+Lokal bauen ist nur mit installiertem OpenModelica oder Docker möglich (in diesem Projekt bisher nur in der CI getestet):
+
+```bash
+mkdir -p build/modelica
+docker run --rm -v "$PWD":/work -w /work/build/modelica openmodelica/openmodelica:v1.26.9-minimal omc /work/modelica/build_fmu.mos
+pytest tests_fmu_modelica -s
+```
+
+Es gibt (noch) keine Modelica-eigenen Unit-Tests. Die Korrektheit des Modells ergibt sich allein aus dem Vergleich mit der Python-Referenz.
+
 ## Workflow in GitHub
 
-Jeder Push auf `main` startet `Build and Validate FMU`. Die Schritte laufen strikt nacheinander, ein Fehlschlag bricht die folgenden ab:
+Jeder Push auf `main` startet zwei unabhängige Workflows: `Build and Validate FMU` (Python) und `Build and Validate Modelica FMU` (siehe oben, Artifact `model-fmu-modelica`). Im Python-Workflow laufen die Schritte strikt nacheinander, ein Fehlschlag bricht die folgenden ab:
 
 1. Checkout, Python 3.11, Abhängigkeiten
 2. Ruff, Pylint, Unit-Tests, Bandit, pip-audit

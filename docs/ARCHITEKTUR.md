@@ -148,4 +148,13 @@ Schlägt ein Hook fehl, wird der Commit abgebrochen.
 
 **Abholen:** GitHub → Tab *Actions* → den Lauf anklicken → unten bei *Artifacts* `model-fmu`. Man erhält eine ZIP-Datei, in der die `.fmu` liegt. GitHub bewahrt Artifacts standardmäßig 90 Tage auf.
 
+**Zweiter Weg: Modelica statt Python.** Block 1 und 5 lassen sich austauschen, Block 6 und 7 bleiben gleich, weil FMPy jede FMI-konforme FMU prüfen kann:
+
+- Block 1: `modelica/SpringMassDamper.mo` statt Python-Klasse.
+- Block 5: OpenModelica (`omc`, Docker-Image) baut mit `build_fmu.mos` eine eigenständige Model-Exchange-FMU in C.
+- Block 6: `tests_fmu_modelica/` simuliert sie mit FMPy (CVode) und vergleicht mit **derselben Python-Referenz**. Dadurch prüfen sich beide Implementierungen gegenseitig.
+- Block 7: Artifact `model-fmu-modelica`.
+
+Weil Python und Modelica verschiedene Integratoren benutzen, sind die Toleranzen hier größer, und die Eingangskraft wird als Folge von Sprüngen übergeben, damit sie pro Schritt konstant bleibt. Bis zu einer Solver-Toleranz von `1e-12` sinkt die Abweichung zur Referenz auf unter `2e-8`. Details stehen in der README.
+
 **Hinweis:** Das Artifact ist ein Build-Ergebnis und keine Release-Version. Für versionierte Veröffentlichungen wären GitHub Releases oder ein Paket-Register der nächste Schritt.
