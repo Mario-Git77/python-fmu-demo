@@ -23,13 +23,13 @@ jobs:
         run: ruff check .
 
       - name: Lint (Pylint)
-        run: pylint src build_fmu.py build_webapp.py
+        run: pylint src build_fmu.py build_webapp.py build_description.py
 
       - name: Unit tests (Python model)
         run: pytest tests
 
       - name: Security scan (Bandit)
-        run: bandit -c pyproject.toml -r src build_fmu.py build_webapp.py
+        run: bandit -c pyproject.toml -r src build_fmu.py build_webapp.py build_description.py
 
       - name: Dependency audit (pip-audit)
         run: pip-audit -r requirements.txt
@@ -46,6 +46,10 @@ jobs:
       - name: Build web demo (single HTML file)
         run: python build_webapp.py
 
+      # Druckt docs/release/beschreibung.html mit dem vorinstallierten Chrome als PDF
+      - name: Build product description (PDF)
+        run: python build_description.py
+
       - name: Upload FMU artifact
         if: success()
         uses: actions/upload-artifact@v4
@@ -54,3 +58,4 @@ jobs:
           path: |
             build/*.fmu
             build/SpringMassDamper-Demo.html
+            build/SpringMassDamper-Beschreibung.pdf

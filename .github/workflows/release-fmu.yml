@@ -38,12 +38,17 @@ jobs:
       - name: Build web demo (single HTML file)
         run: python build_webapp.py
 
+      # Druckt docs/release/beschreibung.html mit dem vorinstallierten Chrome als PDF
+      - name: Build product description (PDF)
+        run: python build_description.py
+
       # build_fmu.py schreibt die FMU nach build/ (Dateiname aus dem Modellklassennamen),
-      # build_webapp.py die Demo nach build/SpringMassDamper-Demo.html
+      # build_webapp.py die Demo, build_description.py die PDF
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             build/*.fmu
             build/SpringMassDamper-Demo.html
+            build/SpringMassDamper-Beschreibung.pdf
           generate_release_notes: true

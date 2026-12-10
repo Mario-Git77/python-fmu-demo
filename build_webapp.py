@@ -13,27 +13,34 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 WEBAPP_DIR = ROOT / "webapp"
+MODEL_FILE = WEBAPP_DIR / "model.js"
 BUILD_DIR = ROOT / "build"
 OUTPUT_FILE = BUILD_DIR / "SpringMassDamper-Demo.html"
 
-SCRIPT_TAG = '<script src="model.js"></script>'
 VERSION_TAG = '<span id="version">dev</span>'
+
+
+def release_version() -> str:
+    """Version fuer die Ausgabe: DEMO_VERSION, sonst Git-Tag aus der CI, sonst "dev"."""
+    return os.environ.get("DEMO_VERSION") or os.environ.get("GITHUB_REF_NAME") or "dev"
+
+
+def render_page(template: Path, script_tag: str) -> str:
+    """Liest template, ersetzt script_tag durch model.js und setzt die Version ein."""
+    page = template.read_text(encoding="utf-8")
+    model = MODEL_FILE.read_text(encoding="utf-8")
+    if "</script" in model.lower():
+        raise ValueError("model.js darf kein '</script' enthalten, sonst bricht das Einbetten")
+    for marker in (script_tag, VERSION_TAG):
+        if page.count(marker) != 1:
+            raise ValueError(f"Marker nicht genau einmal in {template.name} gefunden: {marker}")
+    page = page.replace(script_tag, f"<script>\n{model}</script>")
+    return page.replace(VERSION_TAG, f'<span id="version">{html.escape(release_version())}</span>')
 
 
 def build() -> Path:
     """Erzeugt build/SpringMassDamper-Demo.html und gibt den Pfad zurueck."""
-    page = (WEBAPP_DIR / "index.html").read_text(encoding="utf-8")
-    model = (WEBAPP_DIR / "model.js").read_text(encoding="utf-8")
-    if "</script" in model.lower():
-        raise ValueError("model.js darf kein '</script' enthalten, sonst bricht das Einbetten")
-    for marker in (SCRIPT_TAG, VERSION_TAG):
-        if page.count(marker) != 1:
-            raise ValueError(f"Marker nicht genau einmal in index.html gefunden: {marker}")
-
-    version = os.environ.get("DEMO_VERSION") or os.environ.get("GITHUB_REF_NAME") or "dev"
-    page = page.replace(SCRIPT_TAG, f"<script>\n{model}</script>")
-    page = page.replace(VERSION_TAG, f'<span id="version">{html.escape(version)}</span>')
-
+    page = render_page(WEBAPP_DIR / "index.html", '<script src="model.js"></script>')
     BUILD_DIR.mkdir(exist_ok=True)
     OUTPUT_FILE.write_text(page, encoding="utf-8")
     return OUTPUT_FILE

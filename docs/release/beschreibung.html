@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Feder-Masse-Dämpfer-FMU · Produktbeschreibung</title>
+<style>
+  @page {
+    size: A4;
+    margin: 18mm 17mm 20mm;
+    @bottom-left {
+      content: "Feder-Masse-Dämpfer-FMU · Produktbeschreibung";
+      font: 8pt "Segoe UI", "Helvetica Neue", Arial, "Liberation Sans", "DejaVu Sans", sans-serif;
+      color: #8a919d;
+    }
+    @bottom-right {
+      content: "Seite " counter(page) " von " counter(pages);
+      font: 8pt "Segoe UI", "Helvetica Neue", Arial, "Liberation Sans", "DejaVu Sans", sans-serif;
+      color: #8a919d;
+    }
+  }
+  @page :first {
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+  :root {
+    --text: #1b1f27;
+    --muted: #5d6573;
+    --faint: #8a919d;
+    --border: #dfe3e9;
+    --soft: #f3f5f8;
+    --accent: #2457d6;
+    --accent-soft: #eaf0fd;
+    --c-x: #2457d6;
+    --c-f: #7a3fc9;
+    --spring: #4b5563;
+    --mass: #2c3442;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    color: var(--text);
+    font: 10pt/1.5 "Segoe UI", "Helvetica Neue", Arial, "Liberation Sans", "DejaVu Sans", sans-serif;
+  }
+  .math { font-family: "Cambria Math", Cambria, "STIX Two Math", "DejaVu Serif", Georgia, serif; }
+  h1, h2, h3 { line-height: 1.2; margin: 0; }
+  h2 { font-size: 17pt; font-weight: 650; margin-bottom: 4mm; }
+  h3 { font-size: 11pt; font-weight: 650; margin: 6mm 0 2mm; }
+  p { margin: 0 0 3mm; }
+  .page-break { break-before: page; }
+  .avoid { break-inside: avoid; }
+  .muted { color: var(--muted); }
+
+  /* Titelseite */
+  .cover { height: 255mm; display: flex; flex-direction: column; }
+  .cover-band {
+    background: var(--accent); color: #fff; border-radius: 4mm;
+    padding: 14mm 12mm 12mm; margin-bottom: 9mm;
+  }
+  .eyebrow { font-size: 9pt; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+  .cover h1 { font-size: 30pt; font-weight: 700; margin: 3mm 0 3mm; }
+  .cover .subtitle { font-size: 12.5pt; opacity: .92; max-width: 150mm; margin: 0; }
+  .cover-meta { display: flex; gap: 10mm; margin-top: 9mm; font-size: 9.5pt; }
+  .cover-meta b { display: block; font-size: 8pt; font-weight: 500; opacity: .75; text-transform: uppercase; letter-spacing: .08em; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin-bottom: 9mm; }
+  .tile { background: var(--soft); border-radius: 3mm; padding: 4mm; }
+  .tile .big { font-size: 13pt; font-weight: 650; line-height: 1.25; }
+  .tile .small { font-size: 8.5pt; color: var(--muted); margin-top: 1mm; }
+  .figure { border: 1px solid var(--border); border-radius: 3mm; padding: 5mm 6mm 3mm; }
+  .figure svg { display: block; width: 100%; height: auto; }
+  .caption { font-size: 8.5pt; color: var(--muted); margin-top: 2mm; }
+  .cover-intro { margin-top: 8mm; font-size: 10.5pt; }
+  .cover-intro p { max-width: 165mm; }
+
+  /* Inhalt */
+  .equation {
+    font-size: 16pt; text-align: center; padding: 3.5mm; margin: 1mm 0 4mm;
+    background: var(--soft); border-radius: 3mm;
+  }
+  .terms { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 8mm; margin-bottom: 5mm; }
+  .terms div { display: flex; gap: 3mm; }
+  .terms .sym { width: 12mm; flex: none; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 4mm; }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 8.5pt; text-transform: uppercase; letter-spacing: .04em; }
+  th, td { padding: 1.6mm 3mm 1.6mm 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+  td.num { font-variant-numeric: tabular-nums; }
+  code { white-space: nowrap; font: 9pt Consolas, "DejaVu Sans Mono", monospace; background: var(--soft); padding: 0 1.2mm; border-radius: 1mm; }
+  .pill { display: inline-block; font-size: 8pt; padding: .3mm 2mm; border-radius: 10mm; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .note {
+    border-left: 3px solid var(--accent); background: var(--accent-soft);
+    padding: 3mm 4mm; border-radius: 0 2mm 2mm 0; font-size: 9.5pt; margin: 4mm 0;
+  }
+
+  /* Beispiele */
+  .examples { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .example { border: 1px solid var(--border); border-radius: 3mm; padding: 4mm 4mm 3mm; break-inside: avoid; }
+  .example h3 { margin: 0 0 1mm; }
+  .example .params { font-size: 8.5pt; color: var(--muted); margin-bottom: 2mm; }
+  .example svg { display: block; width: 100%; height: auto; }
+  .example .verdict { font-size: 9pt; margin-top: 1.5mm; }
+  .legend { display: flex; gap: 6mm; font-size: 8.5pt; color: var(--muted); margin: 0 0 4mm; }
+  .legend i { display: inline-block; width: 6mm; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 1.5mm; }
+
+  .nowrap { white-space: nowrap; }
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin: 1mm 0 4mm; }
+  .mode { background: var(--soft); border-radius: 2.5mm; padding: 3mm; font-size: 9pt; }
+  .mode b { display: block; font-size: 10pt; margin-bottom: .5mm; }
+  .mode .math { color: var(--accent); }
+  .steps { counter-reset: step; list-style: none; padding: 0; margin: 0 0 4mm; }
+  .steps li { counter-increment: step; position: relative; padding-left: 9mm; margin-bottom: 2.5mm; }
+  .steps li::before {
+    content: counter(step); position: absolute; left: 0; top: -.2mm;
+    width: 5.5mm; height: 5.5mm; border-radius: 50%; background: var(--accent); color: #fff;
+    font-size: 8pt; font-weight: 700; display: grid; place-items: center;
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
+  ul.checks { list-style: none; padding: 0; margin: 0 0 4mm; }
+  ul.checks li { padding-left: 6mm; position: relative; margin-bottom: 1.8mm; }
+  ul.checks li::before { content: "✓"; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- ===================== Seite 1: Titel ===================== -->
+<section class="cover">
+  <div class="cover-band">
+    <div class="eyebrow">Produktbeschreibung · Functional Mock-up Unit</div>
+    <h1>Feder-Masse-Dämpfer</h1>
+    <p class="subtitle">Ein schwingungsfähiges Bauteil als einsatzbereites Simulationsmodell
+      nach dem offenen Standard FMI 2.0, mit interaktiver Demo zum Ausprobieren.</p>
+    <div class="cover-meta">
+      <div><b>Version</b><span id="version">dev</span></div>
+      <div><b>Stand</b><span id="date"></span></div>
+      <div><b>Modell</b>SpringMassDamperFmu</div>
+    </div>
+  </div>
+
+  <div class="tiles">
+    <div class="tile"><div class="big">FMI 2.0</div><div class="small">Co-Simulation, in FMI-fähige Simulationsumgebungen einbindbar</div></div>
+    <div class="tile"><div class="big">Windows &amp; Linux</div><div class="small">je 64 Bit, beide in einer Datei</div></div>
+    <div class="tile"><div class="big">3 · 1 · 2</div><div class="small">Parameter · Eingang · Ausgänge</div></div>
+    <div class="tile"><div class="big">Geprüft</div><div class="small">jede Version automatisch gegen Referenzwerte getestet</div></div>
+  </div>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 210" role="img" aria-label="Skizze: Masse an Feder und Dämpfer mit Kraft F">
+      <g stroke="#c5cad3" stroke-width="2">
+        <line x1="46" y1="34" x2="60" y2="24"/><line x1="46" y1="54" x2="60" y2="44"/><line x1="46" y1="74" x2="60" y2="64"/>
+        <line x1="46" y1="94" x2="60" y2="84"/><line x1="46" y1="114" x2="60" y2="104"/><line x1="46" y1="134" x2="60" y2="124"/>
+        <line x1="46" y1="154" x2="60" y2="144"/><line x1="46" y1="174" x2="60" y2="164"/>
+      </g>
+      <line x1="60" y1="20" x2="60" y2="178" stroke="#4b5563" stroke-width="3"/>
+      <line x1="60" y1="178" x2="720" y2="178" stroke="#c5cad3" stroke-width="2"/>
+      <!-- Feder -->
+      <polyline fill="none" stroke="#4b5563" stroke-width="2.5" stroke-linejoin="round"
+        points="60,70 80,70 90,58 106,82 122,58 138,82 154,58 170,82 186,58 202,82 218,58 234,82 250,58 266,82 282,58 298,82 314,58 330,82 340,70 360,70"/>
+      <text x="210" y="46" text-anchor="middle" font-size="15" fill="#2457d6" font-weight="600">Feder k</text>
+      <!-- Dämpfer -->
+      <line x1="60" y1="134" x2="80" y2="134" stroke="#4b5563" stroke-width="2.5"/>
+      <path d="M 230 120 H 80 V 148 H 230" fill="none" stroke="#4b5563" stroke-width="2.5"/>
+      <line x1="190" y1="125" x2="190" y2="143" stroke="#4b5563" stroke-width="4"/>
+      <line x1="190" y1="134" x2="360" y2="134" stroke="#4b5563" stroke-width="2.5"/>
+      <text x="155" y="170" text-anchor="middle" font-size="15" fill="#2457d6" font-weight="600">Dämpfer c</text>
+      <!-- Masse -->
+      <rect x="360" y="40" width="120" height="124" rx="9" fill="#2c3442"/>
+      <circle cx="388" cy="171" r="7" fill="none" stroke="#2c3442" stroke-width="2"/>
+      <circle cx="452" cy="171" r="7" fill="none" stroke="#2c3442" stroke-width="2"/>
+      <text x="420" y="108" text-anchor="middle" font-size="20" fill="#fff" font-weight="600">m</text>
+      <!-- Kraft -->
+      <line x1="486" y1="102" x2="600" y2="102" stroke="#7a3fc9" stroke-width="4"/>
+      <path d="M 612 102 L 596 94 L 596 110 z" fill="#7a3fc9"/>
+      <text x="620" y="108" font-size="16" fill="#7a3fc9" font-weight="600">F(t)</text>
+      <!-- Weg -->
+      <line x1="420" y1="22" x2="420" y2="34" stroke="#8a919d" stroke-width="1.5"/>
+      <line x1="420" y1="28" x2="520" y2="28" stroke="#8a919d" stroke-width="1.5"/>
+      <path d="M 528 28 L 516 22 L 516 34 z" fill="#8a919d"/>
+      <text x="536" y="33" font-size="14" fill="#5d6573">Position x, Geschwindigkeit v</text>
+    </svg>
+    <div class="caption">Eine Masse m ist über eine Feder (Steifigkeit k) und einen Dämpfer (Dämpfung c)
+      mit einer festen Wand verbunden. Die Kraft F(t) regt sie an, das Modell liefert ihre Bewegung.</div>
+  </div>
+
+  <div class="cover-intro">
+    <p>Der Feder-Masse-Dämpfer ist das Grundmodell vieler schwingungsfähiger Systeme, etwa von
+      Fahrwerken, Lagerungen, Messaufbauten oder Antriebssträngen. Diese FMU stellt es als fertiges
+      Bauteil bereit: Sie geben die Kraft vor und erhalten in jedem Zeitschritt Position und Geschwindigkeit
+      der Masse zurück. Masse, Dämpfung und Steifigkeit lassen sich vor der Simulation frei einstellen.</p>
+  </div>
+</section>
+
+<!-- ===================== Seite 2: Modell ===================== -->
+<section class="page-break">
+  <h2>Das Modell</h2>
+  <p>Die FMU löst die Bewegungsgleichung des gedämpften Einmassenschwingers:</p>
+  <div class="equation math">m · ẍ + c · ẋ + k · x = F(t)</div>
+  <div class="terms">
+    <div><span class="sym math">m · ẍ</span><span>Trägheit: Masse mal Beschleunigung</span></div>
+    <div><span class="sym math">c · ẋ</span><span>Dämpfung: bremst proportional zur Geschwindigkeit</span></div>
+    <div><span class="sym math">k · x</span><span>Federkraft: zieht proportional zur Auslenkung zurück</span></div>
+    <div><span class="sym math">F(t)</span><span>äußere Kraft, die Sie vorgeben</span></div>
+  </div>
+
+  <h3>Schnittstelle</h3>
+  <table class="avoid">
+    <thead><tr><th>Name</th><th>Bedeutung</th><th>Einheit</th><th>Art</th><th>Startwert</th></tr></thead>
+    <tbody>
+      <tr><td><b>m</b></td><td>Masse</td><td>kg</td><td><span class="pill">Parameter</span></td><td class="num">1,0</td></tr>
+      <tr><td><b>c</b></td><td>Dämpfungskonstante</td><td>N·s/m</td><td><span class="pill">Parameter</span></td><td class="num">0,4</td></tr>
+      <tr><td><b>k</b></td><td>Federsteifigkeit</td><td>N/m</td><td><span class="pill">Parameter</span></td><td class="num">4,0</td></tr>
+      <tr><td><b>F</b></td><td>Äußere Kraft auf die Masse</td><td>N</td><td><span class="pill">Eingang</span></td><td class="num">0,0</td></tr>
+      <tr><td><b>x</b></td><td>Position der Masse (0 = Ruhelage)</td><td>m</td><td><span class="pill">Ausgang</span></td><td class="num">0,0</td></tr>
+      <tr><td><b>v</b></td><td>Geschwindigkeit der Masse</td><td>m/s</td><td><span class="pill">Ausgang</span></td><td class="num">0,0</td></tr>
+    </tbody>
+  </table>
+  <p class="muted" style="font-size:9pt">Die Masse startet in Ruhe in der Ruhelage. Zulässig sind m &gt; 0 sowie c ≥ 0 und k ≥ 0.</p>
+
+  <h3>Kennwerte und Verhalten</h3>
+  <p>Wie das System reagiert, bestimmen zwei Kennwerte, die sich direkt aus den Parametern ergeben:</p>
+  <table class="avoid">
+    <thead><tr><th>Kennwert</th><th>Formel</th><th>Aussage</th></tr></thead>
+    <tbody>
+      <tr><td>Eigenkreisfrequenz</td><td class="math nowrap">ω₀ = √(k / m)</td><td>Wie schnell das System ohne Dämpfung schwingen würde (f₀ = ω₀ / 2π in Hz)</td></tr>
+      <tr><td>Dämpfungsgrad</td><td class="math nowrap">ζ = c / (2 · √(k · m))</td><td>Wie stark die Schwingung abklingt</td></tr>
+    </tbody>
+  </table>
+  <div class="modes avoid">
+    <div class="mode"><b><span class="math">ζ &lt; 1</span> · unterdämpft</b>Schwingt über das Ziel hinaus und pendelt sich ein. Je kleiner ζ, desto länger.</div>
+    <div class="mode"><b><span class="math">ζ = 1</span> · Grenzfall</b>Schnellste Rückkehr ohne Überschwingen.</div>
+    <div class="mode"><b><span class="math">ζ &gt; 1</span> · überdämpft</b>Kein Überschwingen, aber langsamer in die neue Lage.</div>
+  </div>
+  <div class="note">Bei einer konstanten Kraft F kommt die Masse in der Lage <span class="math">x = F / k</span> zur Ruhe,
+    unabhängig von Masse und Dämpfung. Diese bestimmen nur, <i>wie</i> sie dorthin gelangt.</div>
+</section>
+
+<!-- ===================== Seite 3: Beispiele ===================== -->
+<section class="page-break">
+  <h2>Verhalten an vier Beispielen</h2>
+  <p>Die folgenden Verläufe wurden mit demselben Rechenverfahren wie in der FMU berechnet. Dieselben vier
+    Fälle dienen bei jeder Version als Prüfstand: Die FMU muss sie auf mindestens sechs Stellen genau nachrechnen,
+    bevor sie veröffentlicht wird.</p>
+  <div class="legend"><span><i style="border-color:var(--c-x)"></i>Position x in m</span><span><i style="border-color:var(--c-f)"></i>Kraft F in N</span></div>
+  <div class="examples" id="examples"></div>
+
+  <h3 style="margin-top:8mm">Grenzen des Modells</h3>
+  <p>Das Modell ist linear und eindimensional: Feder und Dämpfer verhalten sich über den ganzen Bereich gleich,
+    Anschläge, Reibung oder Spiel sind nicht enthalten. Der Simulationszustand kann nicht gespeichert und
+    wiederhergestellt werden. Für Anwendungen, die das voraussetzen, sprechen Sie uns gerne an.</p>
+</section>
+
+<!-- ===================== Seite 4: Einsatz ===================== -->
+<section class="page-break">
+  <h2>Einsatz</h2>
+  <h3 style="margin-top:0">Technische Daten</h3>
+  <table class="avoid">
+    <tbody>
+      <tr><td style="width:52mm"><b>Standard</b></td><td>FMI 2.0, Co-Simulation</td></tr>
+      <tr><td><b>Modellname</b></td><td><code>SpringMassDamperFmu</code></td></tr>
+      <tr><td><b>Plattformen</b></td><td>Windows 64 Bit (win64) und Linux 64 Bit (linux64) in einer Datei</td></tr>
+      <tr><td><b>Voraussetzung</b></td><td>Auf dem Zielrechner muss <b>Python 3.11</b> installiert sein. Die FMU nutzt den
+        vorhandenen Python-Interpreter (im Standard: <code>needsExecutionTool</code>).</td></tr>
+      <tr><td><b>Rechenverfahren</b></td><td>Runge-Kutta 4. Ordnung, ein Schritt je Kommunikationsschritt</td></tr>
+      <tr><td><b>Schrittweite</b></td><td>Variabel wählbar. Geprüft und empfohlen: 1 ms</td></tr>
+      <tr><td><b>Eingang</b></td><td>Die Kraft wird zu Beginn jedes Schritts übernommen und gilt bis zu dessen Ende (keine Interpolation)</td></tr>
+      <tr><td><b>Parameter</b></td><td>Vor dem Start der Simulation einstellbar</td></tr>
+    </tbody>
+  </table>
+
+  <div class="two-col">
+    <div>
+      <h3>So binden Sie die FMU ein</h3>
+      <ol class="steps">
+        <li>Datei <code>SpringMassDamperFmu.fmu</code> in Ihre FMI-fähige Simulationsumgebung importieren.</li>
+        <li>Parameter <b>m</b>, <b>c</b> und <b>k</b> setzen oder die Startwerte übernehmen.</li>
+        <li>Die Kraft <b>F</b> mit einem Signal oder einem anderen Modell verbinden.</li>
+        <li>Mit einer Schrittweite von 1 ms simulieren und <b>x</b> und <b>v</b> auswerten.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Qualitätssicherung</h3>
+      <ul class="checks">
+        <li>Jede Version wird automatisch aus dem geprüften Modell gebaut.</li>
+        <li>Die fertige FMU wird simuliert und mit Referenzwerten für vier Fälle verglichen, für Position und Geschwindigkeit.</li>
+        <li>Zulässige Abweichung: relativ 10<sup>−6</sup>. Liegt sie darüber, wird nicht veröffentlicht.</li>
+        <li>Die interaktive Demo wird gegen dieselben Referenzwerte geprüft.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Lieferumfang</h3>
+  <table class="avoid">
+    <thead><tr><th>Datei</th><th>Inhalt</th></tr></thead>
+    <tbody>
+      <tr><td><code>SpringMassDamperFmu.fmu</code></td><td>Das Simulationsmodell für Ihre Simulationsumgebung</td></tr>
+      <tr><td><code>SpringMassDamper-Demo.html</code></td><td>Interaktive Demo: Parameter und Kraft einstellen, Bewegung als Animation und
+        Diagramm sehen. Öffnen per Doppelklick in einem aktuellen Browser, ohne Installation und ohne Internetverbindung.</td></tr>
+      <tr><td><code>SpringMassDamper-Beschreibung.pdf</code></td><td>Dieses Dokument</td></tr>
+    </tbody>
+  </table>
+
+</section>
+
+<script src="../../webapp/model.js"></script>
+<script>
+"use strict";
+(function () {
+  const M = window.SmdModel;
+  const fmt = (v, d) => v.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  document.getElementById("date").textContent =
+    new Date().toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+
+  const EXAMPLES = [
+    { id: "step", title: "Kraftsprung", text: "Ab t = 1 s wirkt eine konstante Kraft von 1 N." },
+    { id: "sine", title: "Sinusförmige Anregung", text: "Kraft mit 2 N Amplitude und 0,5 Hz." },
+    { id: "step_stiff", title: "Kraftsprung, steifere Auslegung", text: "Doppelte Masse, mehr als doppelte Steifigkeit, stärkere Dämpfung." },
+    { id: "sine_overdamped", title: "Sinus, stark gedämpft", text: "Halbe Masse, sehr hohe Dämpfung." },
+  ];
+
+  function behaviour(zeta) {
+    if (Math.abs(zeta - 1) < 0.02) return "aperiodischer Grenzfall";
+    return zeta < 1 ? "unterdämpft (schwingt nach)" : "überdämpft (schwingt nicht nach)";
+  }
+
+  function niceStep(range, count) {
+    const raw = range / count;
+    const p = 10 ** Math.floor(Math.log10(raw));
+    const f = raw / p;
+    return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+  }
+
+  // Ein Diagramm als SVG-Text: Gitter, Achsen und eine Kurve
+  function chart(t, y, opts) {
+    const W = 340, H = opts.height, L = 34, R = 14, T = 6, B = opts.xLabels ? 18 : 6;
+    let lo = Math.min(0, ...y), hi = Math.max(0, ...y);
+    if (hi - lo < 1e-12) { hi += 1; lo -= 1; }
+    const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+    const tEnd = t[t.length - 1];
+    const X = (v) => L + (v / tEnd) * (W - L - R);
+    const Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    const parts = [];
+    const step = niceStep(hi - lo, opts.ticks);
+    const digits = Math.max(0, -Math.floor(Math.log10(step)));
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+      const zero = Math.abs(v) < step / 1000;
+      parts.push(`<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${zero ? "#c5cad3" : "#eceef2"}"/>`);
+      parts.push(`<text x="${L - 4}" y="${Y(v) + 3}" text-anchor="end" font-size="8" fill="#8a919d">${fmt(zero ? 0 : v, digits)}</text>`);
+    }
+    for (let s = 0; s <= tEnd; s += 2) {
+      parts.push(`<line x1="${X(s)}" x2="${X(s)}" y1="${T}" y2="${H - B}" stroke="#eceef2"/>`);
+      if (opts.xLabels) {
+        parts.push(`<text x="${X(s)}" y="${H - 5}" text-anchor="middle" font-size="8" fill="#8a919d">${s} s</text>`);
+      }
+    }
+    const d = t.map((v, i) => `${i ? "L" : "M"}${X(v).toFixed(1)} ${Y(y[i]).toFixed(1)}`).join("");
+    parts.push(`<path d="${d}" fill="none" stroke="${opts.color}" stroke-width="1.6" stroke-linejoin="round"/>`);
+    return `<svg viewBox="0 0 ${W} ${H}">${parts.join("")}</svg>`;
+  }
+
+  const box = document.getElementById("examples");
+  for (const ex of EXAMPLES) {
+    const s = M.SCENARIOS[ex.id];
+    const r = M.simulate(s.params, M.inputFunction(s.input));
+    const { omega0, zeta } = M.characteristics(s.params);
+    let iMax = 0;
+    for (let i = 1; i < r.x.length; i++) if (Math.abs(r.x[i]) > Math.abs(r.x[iMax])) iMax = i;
+
+    const card = document.createElement("div");
+    card.className = "example";
+    card.innerHTML =
+      `<h3>${ex.title}</h3>` +
+      `<div class="params">m = ${fmt(s.params.m, 1)} kg · c = ${fmt(s.params.c, 1)} N·s/m · k = ${fmt(s.params.k, 1)} N/m<br>${ex.text}</div>` +
+      chart(r.t, r.F, { height: 52, ticks: 2, color: "#7a3fc9", xLabels: false }) +
+      chart(r.t, r.x, { height: 120, ticks: 4, color: "#2457d6", xLabels: true }) +
+      `<div class="verdict">ζ = ${fmt(zeta, 2)}, f₀ = ${fmt(omega0 / (2 * Math.PI), 2)} Hz: <b>${behaviour(zeta)}</b>. ` +
+      `Größte Auslenkung ${fmt(Math.abs(r.x[iMax]), 3)} m bei ${fmt(r.t[iMax], 1)} s.</div>`;
+    box.appendChild(card);
+  }
+})();
+</script>
+</body>
+</html>

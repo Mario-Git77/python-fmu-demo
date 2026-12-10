@@ -149,11 +149,15 @@ node --test webapp/model.test.js
 python build_webapp.py
 ```
 
+### Produktbeschreibung (PDF)
+
+`docs/release/beschreibung.html` ist die Vorlage für eine vierseitige Beschreibung für Nutzer (Modell, Schnittstelle, vier Beispiele mit Diagrammen, technische Daten, Lieferumfang). `python build_description.py` bettet `webapp/model.js` ein, sodass die Diagramme mit dem validierten Modell gerechnet werden, und druckt die Seite mit Chrome, Chromium oder Edge im Headless-Modus nach `build/SpringMassDamper-Beschreibung.pdf`. Ein anderer Browser lässt sich über `CHROME_PATH` angeben. Version und Datum werden beim Bauen eingesetzt.
+
 Die Seite führt nicht die FMU selbst aus (die Python-FMU braucht einen Python-Interpreter). Dass beide dasselbe rechnen, sichert der Vergleich mit der gemeinsamen Referenz bei jedem Build. Wer das Modell ändert, muss `model.js` mit ändern, sonst schlägt der Test fehl.
 
 ## Releases
 
-Ein Tag nach dem Muster `v*` (klein geschrieben, z. B. `v1.2`) startet `Release FMU` (`.github/workflows/release-fmu.yml`): Unit-Tests, FMU bauen und validieren, Web-Demo prüfen und bauen. Danach wird ein GitHub-Release mit `SpringMassDamperFmu.fmu` und `SpringMassDamper-Demo.html` angelegt.
+Ein Tag nach dem Muster `v*` (klein geschrieben, z. B. `v1.2`) startet `Release FMU` (`.github/workflows/release-fmu.yml`): Unit-Tests, FMU bauen und validieren, Web-Demo prüfen und bauen, PDF-Beschreibung erzeugen. Danach wird ein GitHub-Release mit `SpringMassDamperFmu.fmu`, `SpringMassDamper-Demo.html` und `SpringMassDamper-Beschreibung.pdf` angelegt.
 
 ```bash
 git tag -a v1.2 -m "Release v1.2"
@@ -168,5 +172,5 @@ Jeder Push auf `main` startet zwei unabhängige Workflows: `Build and Validate F
 2. Ruff, Pylint, Unit-Tests, Bandit, pip-audit
 3. FMU bauen (`python build_fmu.py`)
 4. FMU validieren (`pytest tests_fmu`)
-5. Web-Demo prüfen und bauen (`node --test webapp/model.test.js`, `python build_webapp.py`)
-6. Bei Erfolg: FMU und Web-Demo als Artifact `model-fmu` hochladen (Tab *Actions* → Run → *Artifacts*)
+5. Web-Demo prüfen und bauen (`node --test webapp/model.test.js`, `python build_webapp.py`), PDF erzeugen (`python build_description.py`)
+6. Bei Erfolg: FMU, Web-Demo und PDF als Artifact `model-fmu` hochladen (Tab *Actions* → Run → *Artifacts*)
